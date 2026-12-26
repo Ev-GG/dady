@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1226">
+<title>Вы думали, Дед Мороз в России один?</title>
+<style>
+  :root{
+    --ink:#ffffff;
+    --muted:rgba(255,255,255,.66);
+    --chip:rgba(255,255,255,.085);
+    --chip-brd:rgba(255,255,255,.16);
+    --accent:#7c5cff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:#0f1226;
+    background-image:
+      radial-gradient(120% 80% at 100% 0%, rgba(124,92,255,.42), transparent 60%),
+      radial-gradient(110% 70% at 0% 100%, rgba(46,204,193,.28), transparent 60%),
+      linear-gradient(160deg,#0f1226,#161a3a 55%,#221640);
+    background-attachment:fixed;
+    display:flex;flex-direction:column;
+    padding:calc(12px + env(safe-area-inset-top)) 10px 0;
+    min-height:100vh;
+    -webkit-text-size-adjust:100%;
+  }
+  header{padding:2px 4px 6px}
+  h1{font-size:17px;line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}
+  .sub{font-size:11.5px;line-height:1.35;color:var(--muted);margin:0}
+  .bar{display:flex;align-items:center;gap:8px;margin:9px 2px 8px}
+  .track{position:relative;flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+  .fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;background:linear-gradient(90deg,#7c5cff,#2eccc1);transition:width .25s ease}
+  .count{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);min-width:52px;text-align:right}
+  main{display:grid;grid-template-columns:.92fr 1fr 1.3fr;gap:6px;align-items:start;flex:1}
+  .col{display:flex;flex-direction:column;gap:6px;min-width:0}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .chip{
+    position:relative;display:flex;align-items:center;width:100%;text-align:left;
+    padding:8px;border-radius:12px;
+    background:var(--chip);border:1px solid var(--chip-brd);
+    font-size:11.8px;line-height:1.26;min-height:44px;
+    transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,transform .08s ease;
+    word-break:break-word;hyphens:auto
+  }
+  .chip:active{transform:scale(.97)}
+  .chip.sel{background:var(--accent);border-color:transparent;box-shadow:0 6px 18px rgba(124,92,255,.45)}
+  .chip.grp{
+    padding-right:17px;
+    background:hsla(var(--h),72%,56%,.20);
+    border-color:hsla(var(--h),84%,64%,.95);
+    box-shadow:inset 3px 0 0 hsla(var(--h),84%,64%,1);
+    color:#fff
+  }
+  .chip.grp::after{
+    content:attr(data-n);
+    position:absolute;top:3px;right:4px;
+    font-size:8.5px;font-weight:700;line-height:1;
+    padding:2px 3px;border-radius:5px;
+    background:hsla(var(--h),84%,64%,1);color:#0f1226
+  }
+  .logic{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 2px 2px}
+  .ghost{font-size:11.5px;color:var(--muted);padding:7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14)}
+  .sendbar{
+    position:sticky;bottom:0;margin-top:4px;
+    padding:8px 2px calc(8px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, rgba(15,18,38,.99) 45%, rgba(15,18,38,.82) 78%, rgba(15,18,38,0));
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)
+  }
+  .sendhint{font-size:11px;line-height:1.35;color:var(--muted);text-align:center;margin:0 0 6px}
+  .sendbtn{
+    display:block;width:100%;padding:14px;border-radius:16px;
+    font-size:15px;font-weight:700;text-align:center;color:#fff;
+    background:var(--accent);box-shadow:0 10px 24px rgba(124,92,255,.35);
+    transition:background .2s ease,box-shadow .2s ease,color .2s ease
+  }
+  .sendbtn[disabled]{background:rgba(255,255,255,.09);color:rgba(255,255,255,.42);box-shadow:none;cursor:default}
+  .overlay{
+    position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    padding:20px;background:rgba(8,10,24,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:20
+  }
+  .overlay.on{display:flex}
+  .sheet{
+    width:100%;max-width:420px;background:#141833;border:1px solid rgba(255,255,255,.12);
+    border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)
+  }
+  .sheet h2{margin:0 0 8px;font-size:19px}
+  .sheet p{margin:0 0 14px;font-size:13px;line-height:1.45;color:var(--muted)}
+  .row{display:flex;gap:8px;margin-top:12px}
+  .btn{flex:1;padding:12px;border-radius:14px;background:var(--accent);font-size:13.5px;font-weight:600;text-align:center;transition:background .2s ease,box-shadow .2s ease,color .2s ease}
+  .btn.secondary{background:rgba(255,255,255,.09);font-weight:500}
+  .btn.hot{background:linear-gradient(90deg,#7c5cff,#2eccc1);box-shadow:0 8px 22px rgba(124,92,255,.5)}
+  .btn[disabled]{background:rgba(255,255,255,.09);color:rgba(255,255,255,.42);box-shadow:none;cursor:default}
+  label.field{display:block}
+  label.field span{display:block;font-size:11.5px;color:var(--muted);margin:0 0 6px}
+  input[type=text]{
+    display:block;width:100%;padding:12px;border-radius:12px;
+    font:15px/1.3 inherit;color:#fff;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.18)
+  }
+  input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+  textarea{
+    width:100%;min-height:34vh;resize:vertical;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px
+  }
+  textarea.edit{min-height:42vh;font-size:12.5px}
+  .hint{font-size:11.5px;line-height:1.5;color:var(--muted);margin:8px 0 0}
+  .stars{font-size:26px;letter-spacing:4px;margin-bottom:6px}
+  .edit-sheet{max-width:560px;max-height:88vh;overflow:auto}
+  .res-sheet{max-height:90vh;overflow:auto}
+  #report{min-height:30vh;-webkit-user-select:text;user-select:text}
+</style>
+<script>
+/* VK Bridge: сначала локальный файл vk-bridge.js (если он лежит рядом),
+   затем CDN. Если bridge не загрузился, страница работает как обычная веб-страница. */
+(function(){
+  var VK_READY = false;
+  function vkInit(){
+    if(VK_READY) return;
+    VK_READY = true;
+    try{
+      if(window.vkBridge && typeof window.vkBridge.send === 'function'){
+        window.vkBridge.send('VKWebAppInit', {}).catch(function(){});
+      }
+    }catch(e){}
+  }
+  function loadCDN(){
+    var s = document.createElement('script');
+    s.src = 'https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js';
+    s.onload = vkInit;
+    s.onerror = function(){
+      var t = document.createElement('script');
+      t.src = 'https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge/dist/browser.min.js';
+      t.onload = vkInit;
+      document.head.appendChild(t);
+    };
+    document.head.appendChild(s);
+  }
+  var local = document.createElement('script');
+  local.src = 'vk-bridge.js';
+  local.onload = vkInit;
+  local.onerror = loadCDN;
+  document.head.appendChild(local);
+})();
+</script>
+</head>
+<body>
+
+<header>
+  <h1 id="title">Вы думали, Дед Мороз в России один?</h1>
+  <p class="sub" id="subtitle">Сопоставьте регион, имя зимнего волшебника и его примету — по одному пункту в каждой колонке. Правильные ответы не подсвечиваются: соберите все тройки и отправьте их.</p>
+</header>
+
+<div class="bar">
+  <div class="track"><div class="fill" id="fill"></div></div>
+  <div class="count" id="count">0 / 0</div>
+</div>
+
+<main id="board"></main>
+
+
+
+<div class="sendbar">
+  <p class="sendhint" id="sendhint">Соберите все тройки — тогда кнопка «Готово» станет активной.</p>
+  <button class="sendbtn" id="sendbtn" disabled>Готово</button>
+</div>
+
+<div class="overlay" id="resultov">
+  <div class="sheet res-sheet">
+    <div class="stars" id="rico">📋</div>
+    <h2 id="rtitle">Ваши ответы готовы</h2>
+    <p id="rtext">Скопируйте текст и отправьте его в личном сообщении ВКонтакте.</p>
+    <textarea id="report" readonly spellcheck="false"></textarea>
+    <div class="row">
+      <button class="btn" id="copybtn">Скопировать ответы</button>
+    </div>
+    <div class="row">
+      <button class="btn secondary" id="closeResult">Закрыть</button>
+    </div>
+    <p class="hint">Кнопка копирует весь текст сразу. Если браузер не даёт доступ к буферу, текст уже выделен — нажмите «Копировать» в меню браузера или удерживайте палец на выделенном. Вставка в чате: удерживайте поле ввода → «Вставить».</p>
+  </div>
+</div>
+
+<script id="data" type="application/json">
+{
+  "title": "Вы думали, Дед Мороз в России один?",
+  "subtitle": "Сопоставьте регион, имя зимнего волшебника и его примету — по одному пункту в каждой колонке. Правильные ответы не подсвечиваются: соберите все тройки и отправьте их.",
+  "rows": [
+    [
+      "Центральная Россия",
+      "Дед Мороз",
+      "в старину его задабривали блинами"
+    ],
+    [
+      "Карелия",
+      "Паккайне",
+      "его зеркальное отражение оживает"
+    ],
+    [
+      "Северная Осетия",
+      "Митын Дада",
+      "отгоняет зло кинжалом"
+    ],
+    [
+      "Кольский полуостров",
+      "Мунь Каллса",
+      "его шапка управляет ветром"
+    ],
+    [
+      "Чувашия",
+      "Хёл Мучи",
+      "вызывает метель музыкой"
+    ],
+    [
+      "Коми",
+      "Кодзыд Поль",
+      "создан богом северного ветра из северного сияния"
+    ],
+    [
+      "Марий Эл",
+      "Йушто Кугыза",
+      "его собственные дети — зима и вьюга"
+    ],
+    [
+      "Татарстан",
+      "Кыш Бабай",
+      "Снегурочка ему не внучка, а дочь"
+    ],
+    [
+      "Удмуртия",
+      "Тол Бабай",
+      "последний представитель рода великанов"
+    ],
+    [
+      "Якутия",
+      "Чысхаан",
+      "его рога предсказывают силу мороза"
+    ],
+    [
+      "Бурятия",
+      "Сагаан Убгэн",
+      "ему поклоняются как буддийскому божеству"
+    ],
+    [
+      "Тыва",
+      "Соок Ирей",
+      "дракон, превращающийся в человека"
+    ],
+    [
+      "ЯНАО",
+      "Ямал Ири",
+      "его внешность придумали дети"
+    ]
+  ]
+}
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  var PALETTE = [352,22,42,62,88,120,150,172,194,212,232,262,300];
+
+  var state = {
+    data:null, rows:[], sel:[null,null,null], groups:[],
+    sending:false, lastReport:'', lastFio:''
+  };
+
+  var elBoard = document.getElementById('board');
+  var elFill = document.getElementById('fill');
+  var elCount = document.getElementById('count');
+  var elTitle = document.getElementById('title');
+  var elSub = document.getElementById('subtitle');
+  var sendBtn = document.getElementById('sendbtn');
+  var sendHint = document.getElementById('sendhint');
+  var resultOverlay = document.getElementById('resultov');
+
+  var els = {
+    rico: document.getElementById('rico'),
+    rtitle: document.getElementById('rtitle'),
+    rtext: document.getElementById('rtext'),
+    report: document.getElementById('report'),
+    copy: document.getElementById('copybtn')
+  };
+
+  /* ---------- данные ---------- */
+  function loadData(){
+    var raw = document.getElementById('data').textContent;
+    var d;
+    try { d = JSON.parse(raw); } catch(e){ d = {title:'Сопоставь три колонки', subtitle:'', rows:[]}; }
+    if(!d.rows) d.rows = [];
+    return d;
+  }
+
+  function shuffle(a){
+    var arr = a.slice();
+    for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i];arr[i]=arr[j];arr[j]=t; }
+    return arr;
+  }
+
+  function build(){
+    var d = state.data;
+    elTitle.textContent = d.title || 'Сопоставь три колонки';
+    elSub.textContent = d.subtitle || '';
+    document.title = d.title || 'Сопоставь три колонки';
+
+    state.rows = d.rows.map(function(r){ return r.slice(0,3); })
+      .filter(function(r){ return r.length === 3 && r[0] && r[1] && r[2]; });
+
+    var cols = [[], [], []];
+    state.rows.forEach(function(r, idx){
+      cols[0].push({id:idx, text:r[0]});
+      cols[1].push({id:idx, text:r[1]});
+      cols[2].push({id:idx, text:r[2]});
+    });
+
+    elBoard.innerHTML = '';
+    for(var c=0;c<3;c++){
+      var wrap = document.createElement('div');
+      wrap.className = 'col';
+      shuffle(cols[c]).forEach(function(it){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.setAttribute('aria-pressed','false');
+        b.dataset.col = c;
+        b.dataset.id = it.id;
+        b.textContent = it.text;
+        wrap.appendChild(b);
+      });
+      elBoard.appendChild(wrap);
+    }
+
+    state.sel = [null,null,null];
+    state.groups = [];
+    state.sending = false;
+    state.lastReport = '';
+    updateProgress();
+  }
+
+  function updateProgress(){
+    var total = state.rows.length;
+    var got = state.groups.length;
+    elCount.textContent = got + ' / ' + total;
+    elFill.style.width = (total ? (got / total * 100) : 0) + '%';
+
+    var full = total > 0 && got === total;
+    sendBtn.disabled = !full;
+    sendHint.textContent = full
+      ? 'Все тройки собраны — нажмите «Готово».'
+      : 'Соберите все тройки: сейчас готово ' + got + ' из ' + total + '.';
+  }
+
+  /* ---------- группировка ---------- */
+  function clearSel(c){
+    var el = elBoard.querySelector('.chip[data-col="'+c+'"].sel');
+    if(el){ el.classList.remove('sel'); el.setAttribute('aria-pressed','false'); }
+    state.sel[c] = null;
+  }
+
+  function takeColor(){
+    var used = state.groups.map(function(g){ return g.color; });
+    for(var i=0;i<PALETTE.length;i++){
+      if(used.indexOf(i) < 0) return i;
+    }
+    return state.groups.length % PALETTE.length;
+  }
+
+  function makeGroup(){
+    var g = { color: takeColor(), ids: state.sel.slice(), cells: [], texts: [] };
+    for(var c=0;c<3;c++){
+      var el = elBoard.querySelector('.chip[data-col="'+c+'"][data-id="'+state.sel[c]+'"]');
+      if(el){
+        g.cells.push(el);
+        g.texts.push(el.textContent);
+        el.classList.remove('sel');
+        el.classList.add('grp');
+        el.setAttribute('aria-pressed','false');
+      }
+    }
+    state.groups.push(g);
+    state.sel = [null,null,null];
+    renumber();
+    updateProgress();
+  }
+
+  function ungroup(chip){
+    var idx = -1;
+    for(var i=0;i<state.groups.length;i++){
+      if(state.groups[i].cells.indexOf(chip) >= 0){ idx = i; break; }
+    }
+    if(idx < 0) return;
+    state.groups[idx].cells.forEach(function(el){
+      el.classList.remove('grp');
+      el.removeAttribute('data-n');
+      el.style.removeProperty('--h');
+      el.setAttribute('aria-pressed','false');
+    });
+    state.groups.splice(idx,1);
+    renumber();
+    updateProgress();
+  }
+
+  function renumber(){
+    state.groups.forEach(function(g,i){
+      var hue = PALETTE[g.color % PALETTE.length];
+      g.cells.forEach(function(el){
+        el.style.setProperty('--h', String(hue));
+        el.dataset.n = String(i+1);
+      });
+    });
+  }
+
+  elBoard.addEventListener('click', function(e){
+    var chip = e.target.closest ? e.target.closest('.chip') : null;
+    if(!chip || state.sending) return;
+
+    if(chip.classList.contains('grp')){ ungroup(chip); return; }
+
+    var c = +chip.dataset.col;
+    var id = +chip.dataset.id;
+
+    if(state.sel[c] === id){ clearSel(c); return; }
+
+    clearSel(c);
+    state.sel[c] = id;
+    chip.classList.add('sel');
+    chip.setAttribute('aria-pressed','true');
+
+    if(state.sel[0] !== null && state.sel[1] !== null && state.sel[2] !== null){
+      makeGroup();
+    }
+  });
+
+  /* ---------- готовый текст ответов ---------- */
+  function buildReport(){
+    var lines = [];
+    lines.push('«' + (state.data.title || 'Сопоставление') + '»');
+    lines.push('');
+    state.groups.forEach(function(g,i){
+      lines.push((i+1) + '. ' + g.texts[0] + ' — ' + g.texts[1] + ' — ' + g.texts[2]);
+    });
+    return lines.join('\n');
+  }
+
+  function openResult(){
+    if(sendBtn.disabled) return;
+    state.lastReport = buildReport();
+    els.report.value = state.lastReport;
+    els.rico.textContent = '📋';
+    els.rtitle.textContent = 'Ваши ответы готовы';
+    els.rtext.textContent = 'Скопируйте текст и отправьте его в личном сообщении ВКонтакте.';
+    els.copy.textContent = 'Скопировать ответы';
+    els.copy.classList.remove('hot');
+    resultOverlay.classList.add('on');
+    els.report.scrollTop = 0;
+  }
+
+  function selectReport(){
+    els.report.focus();
+    try { els.report.setSelectionRange(0, els.report.value.length); }
+    catch(e){ els.report.select(); }
+  }
+
+  function markCopied(){
+    els.copy.textContent = 'Скопировано';
+    els.copy.classList.add('hot');
+    els.rtext.textContent = 'Готово. Откройте диалог в ВК, удерживайте поле ввода и выберите «Вставить».';
+    setTimeout(function(){
+      els.copy.textContent = 'Скопировать ответы';
+      els.copy.classList.remove('hot');
+    }, 2600);
+  }
+
+  els.copy.addEventListener('click', function(){
+    var txt = els.report.value || state.lastReport || '';
+    if(!txt) return;
+
+    function manual(){
+      selectReport();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(e){ ok = false; }
+      if(ok){ markCopied(); }
+      else {
+        els.rtext.textContent = 'Текст выделен. Нажмите «Копировать» в меню браузера или удерживайте палец на выделенном тексте.';
+      }
+    }
+
+    function viaBridge(){
+      if(window.vkBridge && typeof window.vkBridge.send === 'function'){
+        return window.vkBridge.send('VKWebAppCopyText', {text: txt});
+      }
+      return Promise.reject(new Error('bridge'));
+    }
+    function viaClipboard(){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        return navigator.clipboard.writeText(txt);
+      }
+      return Promise.reject(new Error('clipboard'));
+    }
+    viaBridge().then(markCopied, function(){
+      viaClipboard().then(markCopied, manual);
+    });
+  });
+
+  document.getElementById('closeResult').addEventListener('click', function(){
+    resultOverlay.classList.remove('on');
+  });
+
+  sendBtn.addEventListener('click', openResult);
+
+  state.data = loadData();
+  build();
+})();
+</script>
+</body>
+</html>
